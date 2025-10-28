@@ -125,7 +125,7 @@ export function useCartMutations() {
       return { previousCart, operationType };
     },
     onSuccess: (newCart, variables, context) => {
-      // No need to set query data here, optimistic update is already done
+      queryClient.setQueryData(cartQueryKeys.detail(), newCart);
       if (context?.operationType === 'add') {
         toast.success('Item added to cart!');
       } else {
@@ -133,13 +133,13 @@ export function useCartMutations() {
       }
     },
     onError: (error, variables, context) => {
+      if (context?.previousCart) {
+        queryClient.setQueryData<Cart>(cartQueryKeys.detail(), context.previousCart);
+      }
       if (error.message.includes('Insufficient stock')) {
         toast.error(error.message);
       } else {
         toast.error(error.message || `Failed to ${context?.operationType === 'add' ? 'add' : 'update'} cart item`);
-      }
-      if (context?.previousCart) {
-        queryClient.setQueryData<Cart>(cartQueryKeys.detail(), context.previousCart);
       }
     },
     onSettled: (data, error) => {

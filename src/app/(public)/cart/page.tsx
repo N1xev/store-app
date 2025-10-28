@@ -58,7 +58,6 @@ export default function CartPage() {
                 toast.success('Cart quantity updated!');
             } catch (error) {
                 console.error("Error updating cart:", error);
-                // The onError in use-cart.ts will handle the toast and rollback
             }
         },
         [updateQuantity, cart]
@@ -66,16 +65,9 @@ export default function CartPage() {
 
     const handleRemoveItem = useCallback(
         async (productId: string) => {
-            if (!cart) return;
-            try {
-                await removeFromCart(productId);
-                toast.success('Item removed from cart!');
-            } catch (error) {
-                console.error("Error removing item:", error);
-                // The onError in use-cart.ts will handle the toast and rollback
-            }
+            await removeFromCart(productId);
         },
-        [removeFromCart, cart]
+        [removeFromCart]
     );
 
     const handleClearCart = useCallback(() => {
@@ -83,17 +75,9 @@ export default function CartPage() {
     }, []);
 
     const confirmClearCart = useCallback(async () => {
-        if (!cart) return;
-
-        try {
-            await clearCart();
-            toast.success('Cart cleared successfully!');
-            setIsConfirmClearCartOpen(false);
-        } catch (error) {
-            console.error("Error clearing cart:", error);
-            toast.error('Failed to clear cart. Please try again.');
-        }
-    }, [clearCart, cart]);
+        await clearCart();
+        setIsConfirmClearCartOpen(false);
+    }, [clearCart]);
 
     // Calculate real-time totals based on cart data from context
     const calculateTotals = useCallback(() => {
