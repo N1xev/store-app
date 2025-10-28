@@ -67,10 +67,10 @@ export default function ProductsPage() {
 
       const response = await adminApi.products.getAll(queryParams)
       
-      setProducts(response.data || [])
+      setProducts(response.products || [])
       setPagination(prev => ({
         ...prev,
-        total: response.total || 0,
+        total: response.totalCount || 0,
         totalPages: response.totalPages || 0
       }))
 
