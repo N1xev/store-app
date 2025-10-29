@@ -26,9 +26,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/api/(.*)",
-        headers: [
-          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
-        ],
+        headers: [{ key: "Cache-Control", value: "no-store, no-cache, must-revalidate" }],
       },
     ];
   },
@@ -42,13 +40,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["@prisma/client", "next-auth"],
   },
 
-  // أهم تعديل هنا:
-  output: "standalone", // نخلي البروجكت كامل standalone
-  middleware: false, // يمنع أي middleware يتحول لـ Edge
-  // لو حابب تحدد كمان كل الـ API routes تبقى server-only:
-  serverRuntimeConfig: {
-    prisma: true, // مجرد مؤشر، Prisma هتشتغل بس على server
-  },
+  output: process.env.DEPLOYMENT_TARGET === "standalone" ? "standalone" : undefined,
 
   async redirects() {
     return [
