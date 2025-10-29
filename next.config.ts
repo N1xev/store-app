@@ -1,107 +1,66 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-    // Image optimization configuration
-    images: {
-        remotePatterns: [
-            {
-                protocol: "https",
-                hostname: "**",
-            },
-            {
-                protocol: "http",
-                hostname: "localhost",
-                port: "3000",
-            },
-        ],
-        formats: ["image/webp", "image/avif"],
-        minimumCacheTTL: 60,
-    },
-
-    // Security headers
-    allowedDevOrigins: [
-        "local-origin.dev",
-        "*.local-origin.dev",
-        "192.168.1.9",
-        "localhost",
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "**" },
+      { protocol: "http", hostname: "localhost", port: "3000" },
     ],
+    formats: ["image/webp", "image/avif"],
+    minimumCacheTTL: 60,
+  },
 
-    async headers() {
-        return [
-            {
-                source: "/(.*)",
-                headers: [
-                    {
-                        key: "X-Frame-Options",
-                        value: "DENY",
-                    },
-                    {
-                        key: "X-Content-Type-Options",
-                        value: "nosniff",
-                    },
-                    {
-                        key: "X-XSS-Protection",
-                        value: "1; mode=block",
-                    },
-                    {
-                        key: "Referrer-Policy",
-                        value: "strict-origin-when-cross-origin",
-                    },
-                    {
-                        key: "Permissions-Policy",
-                        value: "camera=(), microphone=(), geolocation=()",
-                    },
-                ],
-            },
-            {
-                source: "/api/(.*)",
-                headers: [
-                    {
-                        key: "Cache-Control",
-                        value: "no-store, no-cache, must-revalidate",
-                    },
-                ],
-            },
-        ];
-    },
+  allowedDevOrigins: ["local-origin.dev", "*.local-origin.dev", "192.168.1.9", "localhost"],
 
-    // Production optimizations
-    compiler: {
-        removeConsole: process.env.NODE_ENV === "production",
-    },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-XSS-Protection", value: "1; mode=block" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        source: "/api/(.*)",
+        headers: [
+          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
+        ],
+      },
+    ];
+  },
 
-    // Experimental features for performance
-    experimental: {
-        optimizeCss: true,
-        optimizePackageImports: ["@prisma/client", "next-auth"],
-    },
+  compiler: {
+    removeConsole: process.env.NODE_ENV === "production",
+  },
 
-    // Output configuration for different deployment targets
-    output:
-        process.env.DEPLOYMENT_TARGET === "standalone"
-            ? "standalone"
-            : undefined,
+  experimental: {
+    optimizeCss: true,
+    optimizePackageImports: ["@prisma/client", "next-auth"],
+  },
 
-    // Redirects for security
-    async redirects() {
-        return [
-            {
-                source: "/admin",
-                destination: "/dashboard",
-                permanent: true,
-            },
-        ];
-    },
+  // أهم تعديل هنا:
+  output: "standalone", // نخلي البروجكت كامل standalone
+  middleware: false, // يمنع أي middleware يتحول لـ Edge
+  // لو حابب تحدد كمان كل الـ API routes تبقى server-only:
+  serverRuntimeConfig: {
+    prisma: true, // مجرد مؤشر، Prisma هتشتغل بس على server
+  },
 
-    // Rewrites for API versioning
-    async rewrites() {
-        return [
-            {
-                source: "/api/v1/:path*",
-                destination: "/api/:path*",
-            },
-        ];
-    },
+  async redirects() {
+    return [
+      { source: "/admin", destination: "/dashboard", permanent: true },
+    ];
+  },
+
+  async rewrites() {
+    return [
+      { source: "/api/v1/:path*", destination: "/api/:path*" },
+    ];
+  },
 };
 
 export default nextConfig;
