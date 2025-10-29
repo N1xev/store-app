@@ -70,8 +70,8 @@ export default function ProductsPage() {
       setProducts(response.products || [])
       setPagination(prev => ({
         ...prev,
-        total: response.totalCount || 0,
-        totalPages: response.totalPages || 0
+        total: response.pagination.total || 0,
+        totalPages: response.pagination.totalPages || 0
       }))
 
     } catch (err) {
