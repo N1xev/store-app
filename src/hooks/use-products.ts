@@ -38,7 +38,7 @@ export function useProducts(searchParams: ReadonlyURLSearchParams) {
         minRating: params.get('minRating') || undefined,
         maxRating: params.get('maxRating') || undefined,
         sort: params.get('sort') || undefined,
-        isFeatured: params.get('featured') === 'true' || undefined,
+        isFeatured: params.get('featured') === 'true' ? true : undefined,
       };
       console.log('Filters object being sent to API:', filters);
       
