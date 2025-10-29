@@ -84,7 +84,7 @@ export const productApi = {
     if (filters.maxPrice !== undefined && filters.maxPrice !== '') params.append('maxPrice', String(filters.maxPrice));
     if (filters.minRating !== undefined) params.append('minRating', String(filters.minRating));
     if (filters.maxRating !== undefined) params.append('maxRating', String(filters.maxRating));
-    if (filters.isFeatured !== undefined) params.append('isFeatured', String(filters.isFeatured));
+  if (filters.isFeatured !== undefined) params.append('featured', String(filters.isFeatured));
     if (filters.sort) params.append('sort', filters.sort);
 
     params.append('page', String(page));

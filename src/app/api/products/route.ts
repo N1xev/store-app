@@ -71,6 +71,10 @@ export async function GET(request: NextRequest) {
       where.averageRating.gte = parseFloat(rating)
     }
   }
+  // Handle featured filter
+  if (featured !== null) {
+    where.isFeatured = featured === 'true'
+  }
 
   // Handle sorting
   switch (sort) {
@@ -91,30 +95,6 @@ export async function GET(request: NextRequest) {
     default:
       orderBy = { createdAt: 'desc' } // Default sort
       break
-  }
-
-  // Handle featured products
-  if (featured === 'true') {
-    try {
-      const featuredProducts = await prisma.product.findMany({
-        where: {
-          isFeatured: true,
-        },
-        include: {
-          images: true,
-          category: true,
-        },
-      })
-      return NextResponse.json({ products: featuredProducts })
-    } catch (err) {
-      console.error(err)
-      return NextResponse.json(
-        { error: 'Internal Server Error' },
-        { status: 500 },
-      )
-    } finally {
-      await prisma.$disconnect()
-    }
   }
 
   const skip = (page - 1) * pageSize
@@ -149,4 +129,5 @@ export async function GET(request: NextRequest) {
   } finally {
     await prisma.$disconnect()
   }
+
 }
