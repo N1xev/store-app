@@ -9,9 +9,7 @@ const nextConfig: NextConfig = {
     formats: ["image/webp", "image/avif"],
     minimumCacheTTL: 60,
   },
-
   allowedDevOrigins: ["local-origin.dev", "*.local-origin.dev", "192.168.1.9", "localhost"],
-
   async headers() {
     return [
       {
@@ -30,24 +28,19 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-
   compiler: {
     removeConsole: process.env.NODE_ENV === "production",
   },
-
   experimental: {
     optimizeCss: true,
     optimizePackageImports: ["@prisma/client", "next-auth"],
   },
-
-  output: process.env.DEPLOYMENT_TARGET === "standalone" ? "standalone" : undefined,
-
+  output: "standalone",
   async redirects() {
     return [
       { source: "/admin", destination: "/dashboard", permanent: true },
     ];
   },
-
   async rewrites() {
     return [
       { source: "/api/v1/:path*", destination: "/api/:path*" },
