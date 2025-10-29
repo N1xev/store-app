@@ -146,7 +146,7 @@ function ShopContent() {
 						{/* Featured Products Section */}
 						{featuredProducts.length > 0 && !isFeaturedMode && (
 							<section className="space-y-6">
-								<div className="flex items-center justify-between">
+                                <div className="flex items-center justify-between mb-6">
 									<h2 className="text-2xl font-semibold">
 										Featured Products
 									</h2>
@@ -156,7 +156,11 @@ function ShopContent() {
 										</Link>
 									</Button>
 								</div>
-								{/* <ProductCarousel products={featuredProducts} /> */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                                    {featuredProducts.slice(0, 4).map(product => (
+                                        <ProductCard key={product.id} product={product} />
+                                    ))}
+                                </div>
 							</section>
 						)}
 
