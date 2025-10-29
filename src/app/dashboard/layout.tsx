@@ -124,7 +124,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-background lg:flex">
+    <div className="flex min-h-screen bg-background">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
@@ -135,12 +135,13 @@ export default function DashboardLayout({
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:h-screen
+        fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform duration-300 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        lg:translate-x-0 lg:static lg:h-screen lg:flex lg:flex-col p-4
       `}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="flex items-center justify-between h-16 px-6 border-b border-border">
+          <div className="flex items-center justify-between h-16 px-2 mb-4 border-b border-border pb-4">
             <Link href="/dashboard" className="flex items-center space-x-2">
               <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md">
                 <span className="font-bold text-sm">IB</span>
@@ -159,7 +160,7 @@ export default function DashboardLayout({
 
           {/* User Profile Section */}
           {session && (
-            <div className="px-4 py-4 border-b border-border">
+            <div className="mb-4">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="w-full justify-start p-2 h-auto">
@@ -224,7 +225,7 @@ export default function DashboardLayout({
           )}
 
           {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-2">
+          <nav className="flex-1 space-y-1 overflow-y-auto">
             {sidebarItems.map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href ||
@@ -235,10 +236,10 @@ export default function DashboardLayout({
                   <Link
                     href={item.href}
                     className={`
-                      flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
+                      flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors
                       ${isActive
                         ? 'bg-primary text-primary-foreground'
-                        : 'text-foreground hover:bg-muted'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                       }
                     `}
                     onClick={() => setSidebarOpen(false)}
@@ -249,7 +250,7 @@ export default function DashboardLayout({
 
                   {/* Render children if they exist and parent is active */}
                   {item.children && pathname.startsWith(item.href) && (
-                    <div className="ml-6 mt-2 space-y-1">
+                    <div className="ml-4 mt-1 space-y-1">
                       {item.children.map((child) => {
                         const ChildIcon = child.icon
                         const isChildActive = pathname === child.href
@@ -259,12 +260,12 @@ export default function DashboardLayout({
                             key={child.href}
                             href={child.href}
                             className={`
-                              flex items-center space-x-3 px-3 py-2 rounded-lg text-sm transition-colors
-                              ${isChildActive
-                                ? 'bg-primary/10 text-primary font-medium'
-                                : 'text-muted-foreground hover:bg-muted/50'
-                              }
-                            `}
+                               flex items-center space-x-3 px-3 py-2 rounded-md text-sm transition-colors
+                               ${isChildActive
+                                  ? 'bg-primary/10 text-primary font-medium'
+                                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                                }
+                             `}
                             onClick={() => setSidebarOpen(false)}
                           >
                             <ChildIcon className="h-3 w-3" />
@@ -280,7 +281,7 @@ export default function DashboardLayout({
           </nav>
 
           {/* Footer */}
-          <div className="p-4 border-t border-border space-y-2">
+          <div className="p-2 border-t border-border space-y-2 mt-auto">
             <Button
               variant="ghost"
               className="w-full justify-start text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -304,9 +305,9 @@ export default function DashboardLayout({
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 lg:pl-0 overflow-y-scroll">
+      <div className="flex-1 flex flex-col lg:ml-64">
         {/* Top bar */}
-        <header className="bg-background border-b border-border h-16 flex items-center justify-between px-6">
+        <header className="bg-background border-b border-border h-16 flex items-center justify-between px-4 shrink-0 lg:px-6">
           <div className="flex items-center space-x-4">
             <Button
               variant="ghost"
@@ -316,7 +317,7 @@ export default function DashboardLayout({
             >
               <Menu className="h-4 w-4" />
             </Button>
-            <h1 className="text-xl font-semibold text-foreground">
+            <h1 className="text-lg font-semibold text-foreground md:text-xl">
               {sidebarItems.find(item =>
                 pathname === item.href ||
                 (item.href !== '/dashboard' && pathname.startsWith(item.href))
@@ -326,15 +327,62 @@ export default function DashboardLayout({
 
           <div className="flex items-center space-x-4">
             {session && (
-              <span className="text-sm text-muted-foreground">
+              <span className="text-sm text-muted-foreground hidden md:inline-block">
                 Welcome, {session.user?.name || 'Admin'}
               </span>
             )}
+            {/* User Dropdown in Header for Mobile/Tablet */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage
+                      src={session?.user?.image || ''}
+                      alt={session?.user?.name || 'User'}
+                    />
+                    <AvatarFallback>{session?.user?.name?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuItem className="flex items-center gap-2 p-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage
+                      src={session?.user?.image || ''}
+                      alt={session?.user?.name || 'User'}
+                    />
+                    <AvatarFallback>{session?.user?.name?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">{session?.user?.name || 'User'}</span>
+                    <span className="text-xs text-muted-foreground">{session?.user?.email}</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/profile">
+                    <User className="h-4 w-4 mr-2" />
+                    Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/">
+                    <Home className="h-4 w-4 mr-2" />
+                    Back to Store
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleSignOut}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
         {/* Page content */}
-        <main className="p-4 bg-background">
+        <main className="flex-1 p-4 bg-background overflow-y-auto">
           {children}
         </main>
       </div>
