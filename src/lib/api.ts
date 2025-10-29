@@ -96,26 +96,14 @@ export const productApi = {
 
   // Get featured products only
   async getFeaturedProducts(): Promise<Product[]> {
-    const products = await this.getProducts()
-    return products.filter(product =>
-      product.isActive &&
-      product.isFeatured &&
-      product.category?.isActive !== false
-    )
+    const response = await this.getFilteredProducts({ isFeatured: true }, 1, 100)
+    return response.products
   },
 
   // Get random products (excluding featured ones)
   async getRandomProducts(count: number = 10): Promise<Product[]> {
-    const products = await this.getProducts()
-    const activeProducts = products.filter(product =>
-      product.isActive &&
-      !product.isFeatured && // Exclude featured products
-      product.category?.isActive !== false
-    )
-
-    // Shuffle array and return specified count
-    const shuffled = activeProducts.sort(() => 0.5 - Math.random())
-    return shuffled.slice(0, count)
+    const response = await this.getFilteredProducts({ isFeatured: false }, 1, count)
+    return response.products
   }
 }
 
