@@ -40,13 +40,13 @@ export function ProductSortComponent() {
                 onValueChange={(value) => handleFilterChange("sort", value)}
             >
                 {/* Desktop / tablet: show full select with text */}
-                <SelectTrigger className="hidden md:inline-flex w-[150px]">
+                <SelectTrigger className="hidden md:block w-[150px]">
                     <SelectValue placeholder="Sort By" />
                 </SelectTrigger>
 
                 {/* Mobile: show icon-only trigger */}
-                <SelectTrigger className="inline-flex md:hidden w-8 h-8 items-center justify-center p-1">
-                    <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+                <SelectTrigger className="block md:hidden w-8 h-8 items-center justify-center p-1">
+                    <ArrowUpDown className="h-4 w-6 text-muted-foreground" />
                     {/* Keep value for accessibility, hide visually on mobile */}
                     <SelectValue className="sr-only" />
                 </SelectTrigger>
