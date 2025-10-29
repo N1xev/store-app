@@ -156,7 +156,7 @@ function ShopContent() {
 										</Link>
 									</Button>
 								</div>
-								<ProductCarousel products={featuredProducts} />
+								{/* <ProductCarousel products={featuredProducts} /> */}
 							</section>
 						)}
 
