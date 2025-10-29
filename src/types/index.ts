@@ -171,10 +171,12 @@ export interface UpdateCategoryData extends Partial<CreateCategoryData> {
 
 export interface PaginatedResponse<T> {
   products: T[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
+  pagination: {
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+  };
 }
 
 export interface AdminStats {

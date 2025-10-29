@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
                 hostname: "localhost",
                 port: "3000",
             },
+             {
+                protocol: "https",
+                hostname: "samouly-store.vercel.app",
+            },
         ],
         formats: ["image/webp", "image/avif"],
         minimumCacheTTL: 60,
