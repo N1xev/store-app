@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Product, Category, ProductFilters, PaginatedResponse } from "@/types/index";
+import { Product, Category, PaginatedResponse } from "@/types/index";
 import { ProductGrid } from "@/components/product-grid";
 import { ProductCard } from "@/components/product-card";
 import {
@@ -32,13 +32,14 @@ import {
 import { AlertCircle, RefreshCw, Filter, X } from "lucide-react";
 import { useProducts, useFeaturedProducts, useActiveCategories } from "@/hooks/use-products";
 import { useQueryClient } from "@tanstack/react-query";
+import { ProductCarousel } from "@/components/product-carousel"; // Import ProductCarousel
+import { ProductSortComponent } from "@/components/product-sort-component";
 
 function ShopContent() {
+	const router = useRouter();
+	const pathname = usePathname();
 	const searchParams = useSearchParams();
-	const [filters, setFilters] = useState<ProductFilters>({});
 	const [showMobileFilters, setShowMobileFilters] = useState(false);
-	const [currentPage, setCurrentPage] = useState(1);
-	const [productsPerPage] = useState(15);
 	const queryClient = useQueryClient();
 
 	const {
@@ -47,62 +48,32 @@ function ShopContent() {
 		isError,
 		error,
 		refetch: refetchProducts,
-	} = useProducts(filters, currentPage, productsPerPage);
+	} = useProducts(searchParams);
 
 	const { products = [], pagination } = productData ?? {};
 	const { total: totalCount = 0, totalPages = 1 } = pagination ?? {};
-
-	// Initialize filters from URL parameters
-	useEffect(() => {
-		const initialFilters: ProductFilters = {};
-
-		const category = searchParams.get("category");
-		const search = searchParams.get("search");
-		const minPrice = searchParams.get("minPrice");
-		const maxPrice = searchParams.get("maxPrice");
-		const minRating = searchParams.get("minRating");
-		const maxRating = searchParams.get("maxRating");
-		const sortBy = searchParams.get("sortBy");
-		const sortOrder = searchParams.get("sortOrder");
-		const featured = searchParams.get("featured");
-
-		if (category) initialFilters.category = category;
-		if (search) initialFilters.search = search;
-		if (minPrice) initialFilters.minPrice = Number(minPrice);
-		if (maxPrice) initialFilters.maxPrice = Number(maxPrice);
-		if (minRating) initialFilters.minRating = Number(minRating);
-		if (maxRating) initialFilters.maxRating = Number(maxRating);
-		if (sortBy)
-			initialFilters.sortBy = sortBy as
-				| "name"
-				| "price"
-				| "createdAt"
-				| "rating";
-		if (sortOrder) initialFilters.sortOrder = sortOrder as "asc" | "desc";
-
-		// Handle featured products logic
-		if (featured === "true") {
-			initialFilters.isFeatured = true;
-		} else if (featured === "false") {
-			initialFilters.isFeatured = false;
-		}
-
-		setFilters(initialFilters);
-	}, [searchParams]);
 
 	const { data: categories = [], isLoading: isLoadingCategories, isError: isErrorCategories, error: categoriesError, refetch: refetchCategories } = useActiveCategories();
 	const { data: featuredProducts = [], isLoading: isLoadingFeatured, isError: isErrorFeatured, error: featuredError, refetch: refetchFeatured } = useFeaturedProducts();
 
 
-	const handleFiltersChange = (newFilters: ProductFilters) => {
-		setCurrentPage(1); // Reset to first page on filter change
-		setFilters(newFilters);
-	};
-
 	const handleRetry = () => {
 		refetchProducts();
 		refetchCategories();
 		refetchFeatured();
+	};
+
+	const currentPage = Number(searchParams.get("page") || "1");
+	const isFeaturedMode = searchParams.get("featured") === "true";
+
+	const handlePageChange = (page: number) => {
+		const params = new URLSearchParams(searchParams.toString());
+		params.set("page", String(page));
+		router.push(`${pathname}?${params.toString()}`, { scroll: false });
+	};
+
+	const clearFilters = () => {
+		router.push(pathname, { scroll: false });
 	};
 
 	if (isError && products.length === 0) {
@@ -134,10 +105,6 @@ function ShopContent() {
 		<div className="min-h-screen bg-background flex flex-col">
 			{/* Mobile Search Bar with Filter Button */}
 			<MobileSearchBar
-				onSearch={(searchTerm) => {
-					const newFilters = { ...filters, search: searchTerm };
-					setFilters(newFilters);
-				}}
 				onFiltersOpen={() => setShowMobileFilters(!showMobileFilters)}
 			/>
 
@@ -146,19 +113,17 @@ function ShopContent() {
 				open={showMobileFilters}
 				onOpenChange={setShowMobileFilters}>
 				<DrawerContent className="max-h-[90vh]">
-					{/* <DrawerHeader className="flex flex-row items-center justify-between">
-                        <DrawerTitle>Filters</DrawerTitle>
-                        <DrawerClose asChild>
-                            <Button variant="ghost" size="sm">
-                                <X className="h-4 w-4" />
-                            </Button>
-                        </DrawerClose>
-                    </DrawerHeader> */}
+					<DrawerHeader className="flex flex-row items-center justify-between">
+						<DrawerTitle>Filters</DrawerTitle>
+						<DrawerClose asChild>
+							<Button variant="ghost" size="sm">
+								<X className="h-4 w-4" />
+							</Button>
+						</DrawerClose>
+					</DrawerHeader>
 					<div className="overflow-y-auto flex-1">
 						<ProductFiltersComponent
 							categories={categories}
-							filters={filters}
-							onFiltersChange={handleFiltersChange}
 							loading={isLoading}
 						/>
 					</div>
@@ -169,17 +134,8 @@ function ShopContent() {
 			<div className="flex flex-1">
 				{/* Desktop Filters Sidebar */}
 				<aside className="hidden lg:block w-80 fixed left-0 top-0 h-[calc(100vh-64px)] overflow-y-auto pb-8 bg-background border-r mt-16 scrollbar-hide">
-					{/*
-                        <div className="space-y-1 border-b border-border pb-6 mb-6">
-                            <h3 className="text-lg font-semibold">Filters</h3>
-                            <p className="text-sm text-muted-foreground">
-                                Refine your search
-                            </p>
-                        </div> */}
 					<ProductFiltersComponent
 						categories={categories}
-						filters={filters}
-						onFiltersChange={handleFiltersChange}
 						loading={isLoading}
 					/>
 				</aside>
@@ -187,8 +143,8 @@ function ShopContent() {
 				{/* Main Content Area */}
 				<main className="flex-1 lg:ml-80 min-h-0">
 					<div className="container mx-auto px-6 py-8 space-y-8">
-						{/* Featured Products Section - Only show when not in featured mode */}
-						{featuredProducts.length > 0 && !filters.isFeatured && (
+						{/* Featured Products Section */}
+						{featuredProducts.length > 0 && !isFeaturedMode && (
 							<section className="space-y-6">
 								<div className="flex items-center justify-between">
 									<h2 className="text-2xl font-semibold">
@@ -200,21 +156,12 @@ function ShopContent() {
 										</Link>
 									</Button>
 								</div>
-								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-									{featuredProducts
-										.slice(0, 4)
-										.map((product) => (
-											<ProductCard
-												key={product.id}
-												product={product}
-											/>
-										))}
-								</div>
+								<ProductCarousel products={featuredProducts} />
 							</section>
 						)}
 
 						{/* Show featured mode header when in featured mode */}
-						{filters.isFeatured && (
+						{isFeaturedMode && (
 							<div className="space-y-2">
 								<h1 className="text-4xl font-bold tracking-tight">
 									Featured Products
@@ -230,26 +177,23 @@ function ShopContent() {
 						<div className="flex items-center justify-between py-4 border-b">
 							<div className="flex items-center gap-4">
 								<p className="text-sm text-muted-foreground">
-									{filters.isFeatured
+									{isFeaturedMode
 										? `${products.length} featured products found`
 										: `${totalCount} products found`}
 								</p>
-								{Object.keys(filters).some(
-									(key) =>
-										filters[key as keyof ProductFilters]
-								) && (
+								{searchParams.toString() && (
 										<Button
 											variant="ghost"
 											size="sm"
-											onClick={() => handleFiltersChange({})}
+											onClick={clearFilters}
 											className="text-muted-foreground hover:text-foreground">
 											Clear filters
 										</Button>
 									)}
 							</div>
+							<ProductSortComponent />
 						</div>
 
-						
 						{/* Error Banner */}
 						{isError && products.length > 0 && (
 							<Card className="border-destructive/20 bg-destructive/5">
@@ -282,7 +226,7 @@ function ShopContent() {
 									<PaginationContent>
 										<PaginationPrevious
 											href="#"
-											onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+											onClick={() => handlePageChange(currentPage - 1)}
 											className={currentPage === 1 ? "pointer-events-none opacity-50" : undefined}
 										/>
 										{Array.from({ length: totalPages }, (_, i) => (
@@ -290,7 +234,7 @@ function ShopContent() {
 												<PaginationLink
 													href="#"
 													isActive={currentPage === i + 1}
-													onClick={() => setCurrentPage(i + 1)}
+													onClick={() => handlePageChange(i + 1)}
 												>
 													{i + 1}
 												</PaginationLink>
@@ -298,7 +242,7 @@ function ShopContent() {
 										))}
 										<PaginationNext
 											href="#	"
-											onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+											onClick={() => handlePageChange(currentPage + 1)}
 											className={currentPage === totalPages ? "pointer-events-none opacity-50" : undefined}
 										/>
 									</PaginationContent>
@@ -314,5 +258,9 @@ function ShopContent() {
 }
 
 export default function ShopPage() {
-    return <ShopContent />;
+    return (
+        <Suspense>
+            <ShopContent />
+        </Suspense>
+    );
 }

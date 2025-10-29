@@ -80,16 +80,16 @@ export const productApi = {
     const params = new URLSearchParams();
     if (filters.category) params.append('category', filters.category);
     if (filters.search) params.append('search', filters.search);
-    if (filters.minPrice !== undefined) params.append('minPrice', String(filters.minPrice));
-    if (filters.maxPrice !== undefined) params.append('maxPrice', String(filters.maxPrice));
+    if (filters.minPrice !== undefined && filters.minPrice !== '') params.append('minPrice', String(filters.minPrice));
+    if (filters.maxPrice !== undefined && filters.maxPrice !== '') params.append('maxPrice', String(filters.maxPrice));
     if (filters.minRating !== undefined) params.append('minRating', String(filters.minRating));
     if (filters.maxRating !== undefined) params.append('maxRating', String(filters.maxRating));
-    if (filters.sortBy) params.append('sortBy', filters.sortBy);
-    if (filters.sortOrder) params.append('sortOrder', filters.sortOrder);
     if (filters.isFeatured !== undefined) params.append('isFeatured', String(filters.isFeatured));
+    if (filters.sort) params.append('sort', filters.sort);
 
     params.append('page', String(page));
     params.append('pageSize', String(pageSize));
+    console.log('API request URL:', `/api/products?${params.toString()}`);
 
     return apiRequest<PaginatedResponse<Product>>(`/api/products?${params.toString()}`);
   },

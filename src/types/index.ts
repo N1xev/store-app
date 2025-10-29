@@ -93,14 +93,13 @@ export interface ApiError {
 // Filter Types
 export interface ProductFilters {
   category?: string
-  minPrice?: number
-  maxPrice?: number
+  minPrice?: number | string
+  maxPrice?: number | string
   search?: string
-  minRating?: number
-  maxRating?: number
+  minRating?: number | string
+  maxRating?: number | string
   isFeatured?: boolean
-  sortBy?: 'name' | 'price' | 'createdAt' | 'rating'
-  sortOrder?: 'asc' | 'desc'
+  sort?: 'price_asc' | 'price_desc' | 'newest' | 'popularity'
 }
 
 // Admin Types

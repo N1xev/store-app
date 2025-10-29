@@ -1,227 +1,245 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import {
+	useRouter,
+	usePathname,
+	useSearchParams,
+	ReadonlyURLSearchParams,
+} from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
-import { Category, ProductFilters } from "@/types";
+import { Category } from "@/types";
 import {
-    X,
-    Filter,
-    Star,
-    Tag,
-    DollarSign,
-    ArrowUpDown,
-    Search,
+	X,
+	Filter,
+	Star,
+	Tag,
+	DollarSign,
+	ArrowUpDown,
+	Search,
 } from "lucide-react";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 
-export function MobileSearchBar({
-    onSearch,
-    onFiltersOpen,
-}: {
-    onSearch: (searchTerm: string) => void;
-    onFiltersOpen: () => void;
-}) {
-    const [searchValue, setSearchValue] = useState("");
+// A debounced version of router.push to avoid excessive re-renders
+const useDebouncedRouter = (delay: number) => {
+	const router = useRouter();
+	const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-    const handleSearch = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (searchValue.trim()) {
-            onSearch(searchValue.trim());
-            setSearchValue("");
-        }
-    };
+	const debouncedPush = useCallback(
+		(url: string) => {
+			if (timeoutRef.current) {
+				clearTimeout(timeoutRef.current);
+			}
+			timeoutRef.current = setTimeout(() => {
+				router.push(url, { scroll: false });
+			}, delay);
+		},
+		[router, delay]
+	);
 
-    return (
-        <div className="sticky top-0 z-50 bg-background border-b border-border md:hidden">
-            <div className="container mx-auto px-6 py-4">
-                <div className="flex items-center gap-2">
-                    <form onSubmit={handleSearch} className="flex-1">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                type="text"
-                                placeholder="Search products..."
-                                value={searchValue}
-                                onChange={(e) => setSearchValue(e.target.value)}
-                                className="pl-10 pr-12 h-10"
-                            />
-                            {searchValue && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setSearchValue("")}
-                                    className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0">
-                                    <X className="h-3 w-3" />
-                                </Button>
-                            )}
-                        </div>
-                    </form>
-                    <Button
-                        variant="outline"
-                        size="lg"
-                        onClick={onFiltersOpen}
-                        className="shrink-0">
-                        <Filter className="h-6 w-6" />
-                    </Button>
-                </div>
-            </div>
-        </div>
-    );
+	useEffect(() => {
+		// Cleanup on unmount
+		return () => {
+			if (timeoutRef.current) {
+				clearTimeout(timeoutRef.current);
+			}
+		};
+	}, []);
+
+	return debouncedPush;
+};
+
+export function MobileSearchBar({ onFiltersOpen }: { onFiltersOpen: () => void }) {
+	const router = useRouter();
+	const pathname = usePathname();
+	const searchParams = useSearchParams();
+	const [searchValue, setSearchValue] = useState(
+		searchParams.get("search") || ""
+	);
+
+	const handleSearch = (e: React.FormEvent) => {
+		e.preventDefault();
+		const params = new URLSearchParams(searchParams.toString());
+		if (searchValue.trim()) {
+			params.set("search", searchValue.trim());
+		} else {
+			params.delete("search");
+		}
+		params.set("page", "1"); // Reset to page 1
+		router.push(`${pathname}?${params.toString()}`, { scroll: false });
+	};
+
+	// Update search value if URL changes
+	useEffect(() => {
+		setSearchValue(searchParams.get("search") || "");
+	}, [searchParams]);
+
+	return (
+		<div className="sticky top-0 z-50 bg-background border-b border-border md:hidden">
+			<div className="container mx-auto px-6 py-4">
+				<div className="flex items-center gap-2">
+					<form onSubmit={handleSearch} className="flex-1">
+						<div className="relative">
+							<Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+							<Input
+								type="text"
+								placeholder="Search products..."
+								value={searchValue}
+								onChange={(e) => setSearchValue(e.target.value)}
+								className="pl-10 pr-12 h-10"
+							/>
+							{searchValue && (
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={() => setSearchValue("")}
+									className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0">
+									<X className="h-3 w-3" />
+								</Button>
+							)}
+						</div>
+					</form>
+					<Button
+						variant="outline"
+						size="lg"
+						onClick={onFiltersOpen}
+						className="shrink-0">
+						<Filter className="h-6 w-6" />
+					</Button>
+				</div>
+			</div>
+		</div>
+	);
 }
 
 interface ProductFiltersProps {
-    categories: Category[];
-    filters: ProductFilters;
-    onFiltersChange: (filters: ProductFilters) => void;
-    loading?: boolean;
+	categories: Category[];
+	loading?: boolean;
 }
 
 export function ProductFiltersComponent({
-    categories,
-    filters,
-    onFiltersChange,
-    loading = false,
+	categories,
+	loading = false,
 }: ProductFiltersProps) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [localFilters, setLocalFilters] = useState<ProductFilters>(filters);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [priceValues, setPriceValues] = useState({
-        minPrice: filters.minPrice?.toString() || "",
-        maxPrice: filters.maxPrice?.toString() || "",
-    });
-    const [ratingRange, setRatingRange] = useState([
-        filters.minRating || 0,
-        filters.maxRating || 5,
-    ]);
+	const router = useRouter();
+	const pathname = usePathname();
+	const searchParams = useSearchParams();
+	const debouncedRouterPush = useDebouncedRouter(500);
+	
+	const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+	const [priceValues, setPriceValues] = useState({
+		minPrice: searchParams.get("minPrice") || "",
+		maxPrice: searchParams.get("maxPrice") || "",
+	});
+	const [pendingMinPrice, setPendingMinPrice] = useState(priceValues.minPrice);
+	const [pendingMaxPrice, setPendingMaxPrice] = useState(priceValues.maxPrice);
+	const [ratingRange, setRatingRange] = useState([
+		Number(searchParams.get("minRating") || 0),
+		Number(searchParams.get("maxRating") || 5),
+	]);
 
-    const priceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-    const ratingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+	// Update local state if URL changes from outside
+	useEffect(() => {
+		setSearchTerm(searchParams.get("search") || "");
+		const minPrice = searchParams.get("minPrice") || "";
+		const maxPrice = searchParams.get("maxPrice") || "";
+		setPriceValues({ minPrice, maxPrice });
+		setPendingMinPrice(minPrice);
+		setPendingMaxPrice(maxPrice);
+		setRatingRange([
+			Number(searchParams.get("minRating") || 0),
+			Number(searchParams.get("maxRating") || 5),
+		]);
+	}, [searchParams]);
 
-    useEffect(() => {
-        setLocalFilters(filters);
-        setSearchTerm(filters.search || "");
-        setPriceValues({
-            minPrice: filters.minPrice?.toString() || "",
-            maxPrice: filters.maxPrice?.toString() || "",
-        });
-        setRatingRange([filters.minRating || 0, filters.maxRating || 5]);
-    }, [filters]);
+	const createUrlWithFilter = useCallback(
+		(
+			updates: { key: string; value: string | number | boolean | undefined }[]
+		) => {
+			const params = new URLSearchParams(searchParams.toString());
+			updates.forEach(({ key, value }) => {
+				if (value !== undefined && value !== "") {
+					params.set(key, String(value));
+				} else {
+					params.delete(key);
+				}
+			});
+			params.set("page", "1"); // Reset page on any filter change
+			return `${pathname}?${params.toString()}`;
+		},
+		[pathname, searchParams]
+	);
 
-    // Debounced price handler
-    const debouncedPriceChange = useCallback(
-        (minPrice: string, maxPrice: string) => {
-            if (priceTimeoutRef.current) {
-                clearTimeout(priceTimeoutRef.current);
-            }
+	const handlePendingPriceChange = (
+		type: "minPrice" | "maxPrice",
+		value: string
+	) => {
+		if (type === "minPrice") {
+			setPendingMinPrice(value);
+		} else {
+			setPendingMaxPrice(value);
+		}
+	};
+	
+	const applyPriceFilters = () => {
+		const url = createUrlWithFilter([
+			{ key: "minPrice", value: pendingMinPrice },
+			{ key: "maxPrice", value: pendingMaxPrice },
+		]);
+		router.push(url, { scroll: false });
+	};
 
-            priceTimeoutRef.current = setTimeout(() => {
-                const newFilters = {
-                    ...localFilters,
-                    minPrice: minPrice ? Number(minPrice) : undefined,
-                    maxPrice: maxPrice ? Number(maxPrice) : undefined,
-                };
-                setLocalFilters(newFilters);
-                onFiltersChange(newFilters);
-            }, 500); // 500ms debounce delay for price
-        },
-        [localFilters, onFiltersChange]
-    );
+	const handleRatingChange = (newRatingRange: number[]) => {
+		setRatingRange(newRatingRange);
+		const url = createUrlWithFilter([
+			{ key: "minRating", value: newRatingRange[0] },
+			{ key: "maxRating", value: newRatingRange[1] },
+		]);
+		debouncedRouterPush(url);
+	};
 
-    // Debounced rating handler
-    const debouncedRatingChange = useCallback(
-        (ratingRange: number[]) => {
-            if (ratingTimeoutRef.current) {
-                clearTimeout(ratingTimeoutRef.current);
-            }
+	const handleSearch = () => {
+		const url = createUrlWithFilter([{ key: "search", value: searchTerm.trim() }]);
+		router.push(url, { scroll: false });
+	};
 
-            ratingTimeoutRef.current = setTimeout(() => {
-                const newFilters = {
-                    ...localFilters,
-                    minRating: ratingRange[0] || undefined,
-                    maxRating: ratingRange[1] || undefined,
-                };
-                setLocalFilters(newFilters);
-                onFiltersChange(newFilters);
-            }, 500); // 500ms debounce delay for rating
-        },
-        [localFilters, onFiltersChange]
-    );
+	const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+		if (e.key === "Enter") {
+			handleSearch();
+		}
+	};
 
-    const handlePriceChange = (
-        type: "minPrice" | "maxPrice",
-        value: string
-    ) => {
-        const newPriceValues = { ...priceValues, [type]: value };
-        setPriceValues(newPriceValues);
-        debouncedPriceChange(newPriceValues.minPrice, newPriceValues.maxPrice);
-    };
+	const handleFilterChange = (
+		key: string,
+		value: string | number | boolean | undefined
+	) => {
+		const url = createUrlWithFilter([{ key, value }]);
+		router.push(url, { scroll: false });
+	};
 
-    const handleRatingChange = (ratingRange: number[]) => {
-        setRatingRange(ratingRange);
-        debouncedRatingChange(ratingRange);
-    };
+	const clearFilters = () => {
+		// Keep search term if user wants to clear other filters
+		const currentSearch = searchParams.get("search");
+		const params = new URLSearchParams();
+		if (currentSearch) {
+			params.set("search", currentSearch);
+		}
+		router.push(`${pathname}?${params.toString()}`, { scroll: false });
+	};
 
-    const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter") {
-            handleSearch();
-        }
-    };
-
-    const handleSearch = () => {
-        if (searchTerm.trim()) {
-            const newFilters = { ...localFilters, search: searchTerm.trim() };
-            setLocalFilters(newFilters);
-            onFiltersChange(newFilters);
-        }
-    };
-
-    const handleFilterChange = (
-        key: keyof ProductFilters,
-        value: string | number | boolean | undefined
-    ) => {
-        const newFilters = { ...localFilters, [key]: value };
-        setLocalFilters(newFilters);
-        onFiltersChange(newFilters);
-    };
-
-    // Cleanup timeouts on unmount
-    useEffect(() => {
-        return () => {
-            if (priceTimeoutRef.current) {
-                clearTimeout(priceTimeoutRef.current);
-            }
-            if (ratingTimeoutRef.current) {
-                clearTimeout(ratingTimeoutRef.current);
-            }
-        };
-    }, []);
-
-    const clearFilters = () => {
-        const clearedFilters: ProductFilters = {};
-        setLocalFilters(clearedFilters);
-        setSearchTerm("");
-        setPriceValues({ minPrice: "", maxPrice: "" });
-        setRatingRange([0, 5]);
-
-        // Clear any pending timeouts
-        if (priceTimeoutRef.current) {
-            clearTimeout(priceTimeoutRef.current);
-        }
-        if (ratingTimeoutRef.current) {
-            clearTimeout(ratingTimeoutRef.current);
-        }
-
-        onFiltersChange(clearedFilters);
-    };
-
-    const hasActiveFilters = Object.keys(filters).some(
-        (key) =>
-            filters[key as keyof ProductFilters] !== undefined &&
-            filters[key as keyof ProductFilters] !== ""
-    );
+	const hasActiveFilters = Array.from(searchParams.keys()).some(
+		(key) => key !== "page" && key !== "pageSize"
+	);
 
     return (
         <div className="   md:py-8 space-y-6">
@@ -266,54 +284,51 @@ export function ProductFiltersComponent({
                                     </label>
                                 </div>
                                 <div className="space-y-1">
-                                    <Button
-                                        variant={
-                                            !localFilters.category
-                                                ? "default"
-                                                : "ghost"
-                                        }
-                                        size="sm"
-                                        className={`w-full justify-start h-10 transition-all duration-200 ${
-                                            !localFilters.category
-                                                ? "bg-primary text-primary-foreground shadow-sm"
-                                                : "hover:bg-primary/10 hover:text-primary"
-                                        }`}
-                                        onClick={() =>
-                                            handleFilterChange(
-                                                "category",
-                                                undefined
-                                            )
-                                        }
-                                        disabled={loading}>
-                                        All Categories
-                                    </Button>
-                                    {categories.map((category) => (
-                                        <Button
-                                            key={category.id}
-                                            variant={
-                                                localFilters.category ===
-                                                category.slug
-                                                    ? "default"
-                                                    : "ghost"
-                                            }
-                                            size="sm"
-                                            className={`w-full justify-start h-10 transition-all duration-200 ${
-                                                localFilters.category ===
-                                                category.slug
-                                                    ? "bg-primary text-primary-foreground shadow-sm"
-                                                    : "hover:bg-primary/10 hover:text-primary"
-                                            }`}
-                                            onClick={() =>
-                                                handleFilterChange(
-                                                    "category",
-                                                    category.slug
-                                                )
-                                            }
-                                            disabled={loading}>
-                                            {category.name}
-                                        </Button>
-                                    ))}
-                                </div>
+         <Button
+          variant={
+           !searchParams.get("category")
+            ? "default"
+            : "ghost"
+          }
+          size="sm"
+          className={`w-full justify-start h-10 transition-all duration-200 ${
+           !searchParams.get("category")
+            ? "bg-primary text-primary-foreground shadow-sm"
+            : "hover:bg-primary/10 hover:text-primary"
+          }`}
+          onClick={() =>
+           handleFilterChange("category", undefined)
+          }
+          disabled={loading}>
+          All Categories
+         </Button>
+         {categories.map((category) => (
+          <Button
+           key={category.id}
+           variant={
+            searchParams.get("category") ===
+            category.slug
+             ? "default"
+             : "ghost"
+           }
+           size="sm"
+           className={`w-full justify-start h-10 transition-all duration-200 ${
+            searchParams.get("category") ===
+            category.slug
+             ? "bg-primary text-primary-foreground shadow-sm"
+             : "hover:bg-primary/10 hover:text-primary"
+           }`}
+           onClick={() =>
+            handleFilterChange(
+             "category",
+             category.slug
+            )
+           }
+           disabled={loading}>
+           {category.name}
+          </Button>
+         ))}
+        </div>
                             </div>
                         </CardContent>
                     </Card>
@@ -336,9 +351,9 @@ export function ProductFiltersComponent({
                                         <Input
                                             type="number"
                                             placeholder="0"
-                                            value={priceValues.minPrice}
+                                            value={pendingMinPrice}
                                             onChange={(e) =>
-                                                handlePriceChange(
+                                                handlePendingPriceChange(
                                                     "minPrice",
                                                     e.target.value
                                                 )
@@ -354,9 +369,9 @@ export function ProductFiltersComponent({
                                         <Input
                                             type="number"
                                             placeholder="1000"
-                                            value={priceValues.maxPrice}
+                                            value={pendingMaxPrice}
                                             onChange={(e) =>
-                                                handlePriceChange(
+                                                handlePendingPriceChange(
                                                     "maxPrice",
                                                     e.target.value
                                                 )
@@ -365,6 +380,15 @@ export function ProductFiltersComponent({
                                             className="h-9 border-muted hover:border-primary/50 focus:border-primary transition-colors"
                                         />
                                     </div>
+                                    {(pendingMinPrice !== priceValues.minPrice ||
+                                        pendingMaxPrice !== priceValues.maxPrice) && (
+                                            <Button
+                                                onClick={applyPriceFilters}
+                                                className="w-full"
+                                                disabled={loading}>
+                                                Apply Filters
+                                            </Button>
+                                        )}
                                 </div>
                             </div>
                         </CardContent>
@@ -397,111 +421,6 @@ export function ProductFiltersComponent({
                                         <span>{ratingRange[1]}★</span>
                                     </div>
                                 </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Sort */}
-                    <Card className="border-0 shadow-none bg-transparent">
-                        <CardContent className="p-0">
-                            <div className="space-y-3">
-                                <div className="flex items-center gap-2">
-                                    <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-                                    <label className="text-sm font-medium text-foreground">
-                                        Sort By
-                                    </label>
-                                </div>
-                                <div className="space-y-1">
-                                    {[
-                                        { value: "name", label: "Name" },
-                                        { value: "price", label: "Price" },
-                                        { value: "createdAt", label: "Newest" },
-                                        { value: "rating", label: "Rating" },
-                                    ].map((option) => (
-                                        <Button
-                                            key={option.value}
-                                            variant={
-                                                localFilters.sortBy ===
-                                                option.value
-                                                    ? "default"
-                                                    : "ghost"
-                                            }
-                                            size="sm"
-                                            className={`w-full justify-start h-9 transition-all duration-200 ${
-                                                localFilters.sortBy ===
-                                                option.value
-                                                    ? "bg-primary text-primary-foreground shadow-sm"
-                                                    : "hover:bg-primary/10 hover:text-primary"
-                                            }`}
-                                            onClick={() =>
-                                                handleFilterChange(
-                                                    "sortBy",
-                                                    option.value
-                                                )
-                                            }
-                                            disabled={loading}>
-                                            {option.label}
-                                            {localFilters.sortBy ===
-                                                option.value && (
-                                                <span className="ml-auto text-xs">
-                                                    {localFilters.sortOrder ===
-                                                    "desc"
-                                                        ? "↓"
-                                                        : "↑"}
-                                                </span>
-                                            )}
-                                        </Button>
-                                    ))}
-                                </div>
-
-                                {localFilters.sortBy && (
-                                    <div className="flex gap-1 pt-1">
-                                        <Button
-                                            variant={
-                                                localFilters.sortOrder === "asc"
-                                                    ? "default"
-                                                    : "outline"
-                                            }
-                                            size="sm"
-                                            className={`flex-1 h-8 text-xs transition-all duration-200 ${
-                                                localFilters.sortOrder === "asc"
-                                                    ? "bg-primary text-primary-foreground shadow-sm"
-                                                    : "hover:bg-primary/10 hover:text-primary"
-                                            }`}
-                                            onClick={() =>
-                                                handleFilterChange(
-                                                    "sortOrder",
-                                                    "asc"
-                                                )
-                                            }
-                                            disabled={loading}>
-                                            ↑ Low
-                                        </Button>
-                                        <Button
-                                            variant={
-                                                localFilters.sortOrder ===
-                                                "desc"
-                                                    ? "default"
-                                                    : "outline"
-                                            }
-                                            size="sm"
-                                            className={`flex-1 h-8 text-xs transition-all duration-200 ${
-                                                localFilters.sortOrder ===
-                                                "desc"
-                                                    ? "bg-primary text-primary-foreground shadow-sm"
-                                                    : "hover:bg-primary/10 hover:text-primary"
-                                            }`}
-                                            onClick={() =>
-                                                handleFilterChange(
-                                                    "sortOrder",
-                                                    "desc"
-                                                )
-                                            }
-                                            disabled={loading}>
-                                            ↓ High
-                                        </Button>
-                                    </div>
-                                )}
                             </div>
                         </CardContent>
                     </Card>
