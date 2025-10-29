@@ -34,15 +34,23 @@ export function ProductSortComponent() {
     };
 
     return (
-        <div className="flex items-center space-x-2">
-            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+        <div className="flex items-center">
             <Select
                 value={searchParams.get("sort") || ""}
                 onValueChange={(value) => handleFilterChange("sort", value)}
             >
-                <SelectTrigger className="w-[180px]">
+                {/* Desktop / tablet: show full select with text */}
+                <SelectTrigger className="hidden md:inline-flex w-[150px]">
                     <SelectValue placeholder="Sort By" />
                 </SelectTrigger>
+
+                {/* Mobile: show icon-only trigger */}
+                <SelectTrigger className="inline-flex md:hidden w-8 h-8 items-center justify-center p-1">
+                    <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+                    {/* Keep value for accessibility, hide visually on mobile */}
+                    <SelectValue className="sr-only" />
+                </SelectTrigger>
+
                 <SelectContent>
                     <SelectItem value="price_asc">Price: Low to High</SelectItem>
                     <SelectItem value="price_desc">Price: High to Low</SelectItem>

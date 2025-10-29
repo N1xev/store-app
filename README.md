@@ -35,6 +35,10 @@
      
     - `/api/categories/[slug]/products` → GET: List products under this category
 
+Additional query params supported for `/api/products`:
+
+- `featured=true` → Filter only featured products (returns paginated response, e.g. `/api/products?featured=true&page=1&pageSize=12`).
+
 - **Frontend:**
     
     - `app/(public)/shop` → List products.
