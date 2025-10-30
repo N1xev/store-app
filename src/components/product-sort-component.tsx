@@ -1,16 +1,12 @@
 "use client";
 
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
-	useRouter,
-	usePathname,
-	useSearchParams,
-} from "next/navigation";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
 } from "@/components/ui/select";
 import { ArrowUpDown } from "lucide-react";
 
@@ -37,23 +33,28 @@ export function ProductSortComponent() {
         <div className="flex items-center">
             <Select
                 value={searchParams.get("sort") || ""}
-                onValueChange={(value) => handleFilterChange("sort", value)}
-            >
+                onValueChange={(value) => handleFilterChange("sort", value)}>
                 {/* Desktop / tablet: show full select with text */}
-                <SelectTrigger className="hidden md:inline-flex w-[150px]">
-                    <SelectValue placeholder="Sort By" />
-                </SelectTrigger>
+                <div className="hidden md:inline-flex ">
+                    <ArrowUpDown className="h-4 w-6 text-muted-foreground" />
+                    <SelectTrigger className="w-[150px]">
+                        <SelectValue placeholder="Sort By" />
+                    </SelectTrigger>
+                </div>
 
                 {/* Mobile: show icon-only trigger */}
-                <SelectTrigger className="inline-flex md:hidden w-8 h-8 items-center justify-center p-1">
+                <SelectTrigger className="inline-flex md:hidden w-16 h-8 items-center justify-center p-1">
                     <ArrowUpDown className="h-4 w-6 text-muted-foreground" />
-                    {/* Keep value for accessibility, hide visually on mobile */}
                     <SelectValue className="sr-only" />
                 </SelectTrigger>
 
                 <SelectContent>
-                    <SelectItem value="price_asc">Price: Low to High</SelectItem>
-                    <SelectItem value="price_desc">Price: High to Low</SelectItem>
+                    <SelectItem value="price_asc">
+                        Price: Low to High
+                    </SelectItem>
+                    <SelectItem value="price_desc">
+                        Price: High to Low
+                    </SelectItem>
                     <SelectItem value="newest">Newest</SelectItem>
                     <SelectItem value="popularity">Popularity</SelectItem>
                 </SelectContent>
