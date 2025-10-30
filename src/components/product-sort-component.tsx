@@ -35,7 +35,7 @@ export function ProductSortComponent() {
                 value={searchParams.get("sort") || ""}
                 onValueChange={(value) => handleFilterChange("sort", value)}>
                 {/* Desktop / tablet: show full select with text */}
-                <div className="hidden md:inline-flex ">
+                <div className="hidden md:inline-flex items-center">
                     <ArrowUpDown className="h-4 w-6 text-muted-foreground" />
                     <SelectTrigger className="w-[150px]">
                         <SelectValue placeholder="Sort By" />
