@@ -204,35 +204,7 @@ export default function HomePage() {
                                 {/* Right Gradient Overlay */}
                                 <div className="absolute right-0 top-0 bottom-0 w-16 z-10 pointer-events-none"></div>
 
-                                <Carousel
-                                    opts={{
-                                        align: "start",
-                                        loop: randomProducts.length > 4,
-                                    }}
-                                    plugins={[
-                                        Autoplay({
-                                            delay: 4000,
-                                            stopOnInteraction: true,
-                                            stopOnMouseEnter: true,
-                                        }),
-                                    ]}
-                                    className="w-full">
-                                    <CarouselContent className="-ml-2 md:-ml-4">
-                                        {randomProducts.map((product) => (
-                                            <CarouselItem
-                                                key={product.id}
-                                                className="pl-2 md:pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5">
-                                                <div className="p-1">
-                                                    <ProductCard
-                                                        product={product}
-                                                    />
-                                                </div>
-                                            </CarouselItem>
-                                        ))}
-                                    </CarouselContent>
-                                    <CarouselPrevious className="-left-12 bg-background/90 hover:bg-background border shadow-lg" />
-                                    <CarouselNext className="-right-12 bg-background/90 hover:bg-background border shadow-lg" />
-                                </Carousel>
+                                <ProductCarousel products={randomProducts} />
                             </div>
 
                             <div className="text-center mt-12">
